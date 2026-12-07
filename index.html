@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meteorologia Mundial</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main class="weather-card">
+    <div class="search-box">
+        <input type="text" id="city-input" placeholder="Escreve uma cidade (ex: Lisboa)" onkeypress="verificarEnter(event)">
+        <button onclick="pesquisar()">Pesquisar</button>
+    </div>
+
+    <h1 id="city-name">Paris, FR</h1>
+
+    <div id="weather-content">
+        <p>A carregar dados...</p>
+    </div>
+
+    <footer id="photo-credit" class="photo-credit"></footer>
+</main>
+
+<script>
+   const weatherApiKey = 'd0d66bb543fc9b4206c8d1e0d474d187';
+const unsplashApiKey = '-P9Rz4V6LTgs5IFhKjO__2mv-8D8ZOwT7Yha4uJ_O9c';
+
+    function pesquisar() {
+        const input = document.getElementById('city-input');
+        const cidade = input.value.trim() || 'Paris';
+
+        obterMeteorologia(cidade);
+        mudarImagemFundo(cidade);
+    }
+
+    function verificarEnter(event) {
+        if (event.key === 'Enter') {
+            pesquisar();
+        }
+    }
+
+    async function obterMeteorologia(cidade) {
+        const container = document.getElementById('weather-content');
+        const title = document.getElementById('city-name');
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cidade)}&appid=${weatherApiKey}&units=metric&lang=pt`;
+
+        container.innerHTML = '<p>A procurar...</p>';
+
+        try {
+            const resposta = await fetch(url);
+
+            if (!resposta.ok) {
+                throw new Error('Cidade não encontrada.');
+            }
+
+            const dados = await resposta.json();
+
+            title.textContent = `${dados.name}, ${dados.sys.country}`;
+
+            const temperatura = Math.round(dados.main.temp);
+            const descricao = dados.weather[0].description;
+            const codigoIcone = dados.weather[0].icon;
+            const urlIcone = `https://openweathermap.org/img/wn/${codigoIcone}@2x.png`;
+
+            container.innerHTML = `
+                <img class="weather-icon" src="${urlIcone}" alt="${descricao}">
+                <div class="temp">${temperatura}°C</div>
+                <div class="description">${descricao}</div>
+            `;
+        } catch (erro) {
+            title.textContent = 'Erro';
+            container.innerHTML = `<p class="error">${erro.message}</p>`;
+        }
+    }
+
+    async function mudarImagemFundo(cidade) {
+        const creditEl = document.getElementById('photo-credit');
+        const url = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(cidade)}&orientation=landscape&per_page=1&client_id=${unsplashApiKey}`;
+
+        try {
+            const resposta = await fetch(url);
+            if (!resposta.ok) {
+                creditEl.innerHTML = '';
+                return;
+            }
+
+            const dados = await resposta.json();
+            const foto = dados.results?.[0];
+
+            if (foto) {
+                document.body.style.backgroundImage =
+                    `linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), url('${foto.urls.regular}')`;
+
+                const nomeFotografo = foto.user?.name || 'Fotógrafo Unsplash';
+                const linkFotografo = foto.user?.links?.html || 'https://unsplash.com';
+                const linkFoto = foto.links?.html || 'https://unsplash.com';
+
+                creditEl.innerHTML = `
+                    Foto de <a href="${linkFotografo}?utm_source=meteo_app&utm_medium=referral" target="_blank" rel="noopener noreferrer">${nomeFotografo}</a>
+                    na <a href="${linkFoto}?utm_source=meteo_app&utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash</a>
+                `;
+            } else {
+                creditEl.innerHTML = '';
+            }
+        } catch (erro) {
+            console.error('Erro ao carregar imagem do Unsplash:', erro);
+            creditEl.innerHTML = '';
+        }
+    }
+
+    window.onload = () => {
+        obterMeteorologia('Paris');
+        mudarImagemFundo('Paris');
+    };
+</script>
+
+</body>
+</html>
